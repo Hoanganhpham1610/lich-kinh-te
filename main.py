@@ -118,19 +118,22 @@ def tick(dry_run: bool = False, now: datetime | None = None) -> None:
 
     today7 = now.replace(hour=tg["daily"]["hour"], minute=0, second=0, microsecond=0)
 
-    # 1) Tổng hợp tuần
+    # 1) Tổng hợp tuần. GitHub hay chạy trễ hàng giờ nên không đòi đúng khung giờ:
+    #    lần chạy đầu tiên sau giờ gửi (tới hết thứ Tư) sẽ gửi bù.
     w = tg["weekly"]
     wkey = f"weekly:{now:%G-W%V}"
-    if w["enabled"] and now.weekday() == w["weekday"] and w["hour"] <= now.hour < 12 and wkey not in sent:
-        start = today7.replace(hour=0)
+    week_start = (today7 - timedelta(days=now.weekday() - w["weekday"])).replace(hour=w["hour"])
+    if w["enabled"] and week_start <= now and now.weekday() <= w["weekday"] + 2 and wkey not in sent:
+        start = week_start.replace(hour=0)
         end = start + timedelta(days=7)
         send(messages.weekly(pick(events, start, end, w["min_level"]), start, end - timedelta(days=1), tz, cfg), dry_run)
         mark(wkey)
 
-    # 2) Lịch trong ngày (07:00 hôm nay → 07:00 mai, để gồm cả tin đêm như FOMC 01:00)
+    # 2) Lịch trong ngày (07:00 hôm nay → 07:00 mai, để gồm cả tin đêm như FOMC 01:00).
+    #    Gửi ở lần chạy đầu tiên sau giờ gửi trong ngày, kể cả khi trễ tới chiều/tối.
     d = tg["daily"]
     dkey = f"daily:{now:%Y-%m-%d}"
-    if d["enabled"] and d["hour"] <= now.hour < 12 and now.weekday() < 5 and dkey not in sent:
+    if d["enabled"] and now.hour >= d["hour"] and now.weekday() < 5 and dkey not in sent:
         send(messages.daily(pick(events, today7, today7 + timedelta(days=1), d["min_level"]), now.date(), tz, cfg), dry_run)
         mark(dkey)
 

@@ -43,7 +43,7 @@
     "weekly": { "enabled": true, "weekday": 0, "hour": 7, "min_level": 2 },
     "daily": { "enabled": true, "hour": 7, "min_level": 2 },
     "remind": { "enabled": true, "minutes_before": 30, "min_level": 3 },
-    "actual": { "enabled": true, "min_level": 3, "max_minutes_after": 180 },
+    "actual": { "enabled": true, "min_level": 3, "max_minutes_after": 720 },
     "footer": ""
   },
 
